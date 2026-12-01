@@ -2,7 +2,18 @@
 
 // This list is specialized for TC39. It may not make sense for your application.
 const REPLACEMENTS = [
-  [/(?:\b(?:uh|um)\b[,\s]*)+(.)?/gi, (match, nextChar) => match[0] === 'U' && nextChar ? nextChar.toUpperCase() : (nextChar || '')],
+  [/([ \t]*)(?:\b(?:uh|um)\b,?[ \t]*)+(\S)?/gi, (match, spaceBefore, nextChar, offset, str) => {
+    if (nextChar == null) {
+      // end of segment: keep the space so the next segment joins up correctly
+      // before a newline: drop it so we don't leave trailing whitespace
+      return offset + match.length === str.length ? spaceBefore : '';
+    }
+    if (/[.,?!;:]/.test(nextChar)) {
+      return nextChar;
+    }
+    // capitalized filler means it started a sentence
+    return spaceBefore + (match.trimStart()[0] === 'U' ? nextChar.toUpperCase() : nextChar);
+  }],
   [/\bsho(?:e|ot?)\b/gi, 'Shu'],
   [/\bWadwick\b/gi, 'WHATWG'],
   [/\bIntel\b/gi, 'Intl'],
@@ -63,9 +74,30 @@ const REPLACEMENTS = [
   [/\bmodible\b/gi, 'Moddable'],
   [/\bmodibles\b/gi, 'Moddable\'s'],
   [/, you know(,|\b)/gi, ','],
-  [/, like(,|\b)/gi, ','],
-  [/\b(and|but|the|in|a|if|of|their|my|this|is|are|how|or|I|I'll|I'm|we|we're|on|what|it|it's|to|just|some)(?:,| ?—) \1(?:(?:,| ?—) \1)*\b/gi, '$1'],
+  [/, like,/gi, ','],
+  [/\b(and|but|the|in|a|if|of|their|my|this|is|are|how|or|I|I'll|I'm|we|we're|on|what|it|it's|to|just|some)(?:, | ?— ?)\1(?:(?:, | ?— ?)\1)*\b/gi, '$1'],
+  // repeats around a dash are restarts, so collapse any short phrase
+  [/\b((?:[\w']+ ){0,2}[\w']+) ?— ?\1(?: ?— ?\1)*\b/gi, '$1'],
 ];
+
+// turn a string replacement (with $1 etc) into a function which capitalizes the result
+// if the match was capitalized because it started a sentence
+function keepSentenceCase(template) {
+  return (match, ...args) => {
+    // args is: ...groups, offset, string, [namedGroups]
+    let offsetIdx = args.findIndex(a => typeof a === 'number');
+    let groups = args.slice(0, offsetIdx);
+    let offset = args[offsetIdx];
+    let str = args[offsetIdx + 1];
+    let out = template.replace(/\$(\d)/g, (_, n) => groups[n - 1] ?? '');
+    let titleCase = /^[A-Z](?![A-Z])/.test(match);
+    let sentenceStart = /(?:^\s*|[.?!]\s+)$/.test(str.slice(0, offset));
+    if (titleCase && sentenceStart && /^[a-z]/.test(out)) {
+      out = out[0].toUpperCase() + out.slice(1);
+    }
+    return out;
+  };
+}
 
 // used to track whether we need to capitalize the next segment
 let endsWithFiller = false;
@@ -87,8 +119,11 @@ function makeReplacements(text) {
   }
   endsWithFiller = /\bU[mh], ?$/.test(text);
 
-  for (let args of REPLACEMENTS) {
-    text = text.replaceAll.apply(text, args);
+  for (let [pattern, replacement] of REPLACEMENTS) {
+    if (typeof replacement === 'string') {
+      replacement = keepSentenceCase(replacement);
+    }
+    text = text.replaceAll(pattern, replacement);
   }
 
   endsWithSpace = text.endsWith(' ');
