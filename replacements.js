@@ -64,7 +64,7 @@ const REPLACEMENTS = [
   [/\bmodibles\b/gi, 'Moddable\'s'],
   [/, you know(,|\b)/gi, ','],
   [/, like(,|\b)/gi, ','],
-  [/\b(and|but|the|in|a|if|of|their|my|this|is|are|how|or|I|I'll|I'm|we|we're|on|what|it|it's|and|to|just), \1(?:, \1)*\b/gi, '$1'],
+  [/\b(and|but|the|in|a|if|of|their|my|this|is|are|how|or|I|I'll|I'm|we|we're|on|what|it|it's|to|just|some)(?:,| ?—) \1(?:(?:,| ?—) \1)*\b/gi, '$1'],
 ];
 
 // used to track whether we need to capitalize the next segment
