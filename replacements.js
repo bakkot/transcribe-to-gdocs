@@ -2,6 +2,20 @@
 
 // This list is specialized for TC39. It may not make sense for your application.
 const REPLACEMENTS = [
+  // these can end a clause, but not if they're followed by another comma or a dash or filler ("is, is, uh, sort of")
+  // this needs to come before filler removal
+  [/(?<!\b(?:is|it|this), )\b(is|it|this)(?:, \1)+(?!, \1\b)(?=,| ?—| (?:uh|um)\b)/gi, '$1'],
+  // "is, is" is real when the first one ends a clause which is the subject ("what it is, is", "all it is, is"),
+  // or when the second one starts a question ("the question is, is there")
+  [new RegExp(
+    // a wh-word earlier in the clause: "what it is, is", "where it already is, is"
+    /(?<!\b(?:what|where|how|who|whom|why|when|whatever|wherever|however|whoever|whichever)\b[^,.?!;—]*)/.source +
+    // a pronoun subject after a non-conjunction word: "all it is, is", "the way it is, is", "I think it is, is that ok?"
+    /(?<!\b(?!(?:and|but|so|or|because|if|when|then|well|yeah|okay|now|also|oh|yes|no)\b)[\w']+ (?:it|he|she|this|that) (?:(?:already|really|still|just|actually|currently|always|also|not|[\w']+ly) )?)/.source +
+    /(?<!\bis, )\b(is)(?:, is\b)+/.source +
+    // the second one starts a question: "the question is, is there"
+    /(?! (?:there|it|everyone|everybody|anyone|anybody|someone|somebody)(?![\w'’]))/.source,
+    'gi'), '$1'],
   [/([ \t]*)(?:\b(?:uh|um)\b,?[ \t]*)+(\S)?/gi, (match, spaceBefore, nextChar, offset, str) => {
     if (nextChar == null) {
       // end of segment: keep the space so the next segment joins up correctly
@@ -75,7 +89,10 @@ const REPLACEMENTS = [
   [/\bmodibles\b/gi, 'Moddable\'s'],
   [/, you know(,|\b)/gi, ','],
   [/, like,/gi, ','],
-  [/\b(and|but|the|in|a|if|of|their|my|this|is|are|how|or|I|I'll|I'm|we|we're|on|what|it|it's|to|just|some)(?:, | ?— ?)\1(?:(?:, | ?— ?)\1)*\b/gi, '$1'],
+  // a repeat with a comma might be real ("what it is, is"), so only collapse words which rarely end a clause
+  [/\b(and|but|the|in|a|if|of|their|my|are|how|or|I|I'll|I'm|we|we're|we've|we'll|they|they're|on|what|it's|that's|to|just|some|with|for|at|when|where|which|should|would|not|even)(?:, \1)+\b/gi, '$1'],
+  // these can end a clause, but not if they're at the start of one ("and it, it worked", but not "if you need it, it is there")
+  [/(?<=(?:^|[.?!,—]|\b(?:and|but|so|or|because|if|when|then|that|the|well|yeah|okay|now|also))\s*)\b(it|this)(?:, \1)+\b/gi, '$1'],
   // repeats around a dash are restarts, so collapse any short phrase
   [/\b((?:[\w']+ ){0,2}[\w']+) ?— ?\1(?: ?— ?\1)*\b/gi, '$1'],
 ];
@@ -103,6 +120,11 @@ function keepSentenceCase(template) {
 let endsWithFiller = false;
 
 let endsWithSpace = false;
+
+// the end of the previous output
+let context = '';
+const CONTEXT_LENGTH = 300;
+
 function makeReplacements(text) {
   if (endsWithSpace && text[0] === ' ') {
     text = text.slice(1);
@@ -119,12 +141,36 @@ function makeReplacements(text) {
   }
   endsWithFiller = /\bU[mh], ?$/.test(text);
 
+  // segments can start mid-sentence, so run the rules over the end of the previous output as well,
+  // so lookbehinds can see it, but only replace matches which start in the new text
+  let start = context.length;
+  let full = context + text;
   for (let [pattern, replacement] of REPLACEMENTS) {
     if (typeof replacement === 'string') {
       replacement = keepSentenceCase(replacement);
     }
-    text = text.replaceAll(pattern, replacement);
+    let onlyNew = (match, ...args) => {
+      let offset = args.find(a => typeof a === 'number');
+      if (offset >= start) {
+        return replacement(match, ...args);
+      }
+      // already-written text can't change, but allow matches which only reach back over whitespace, keeping it
+      let overlap = full.slice(offset, start);
+      if (!/^\s*$/.test(overlap)) {
+        return match;
+      }
+      let out = replacement(match, ...args);
+      return out.startsWith(overlap) ? out : overlap + out;
+    };
+    // repeat until stable, since a replacement can create a new match (e.g. "The—the blue—the blue")
+    let prev;
+    do {
+      prev = full;
+      full = full.replaceAll(pattern, onlyNew);
+    } while (full !== prev);
   }
+  text = full.slice(start);
+  context = full.slice(-CONTEXT_LENGTH);
 
   endsWithSpace = text.endsWith(' ');
   return text;
