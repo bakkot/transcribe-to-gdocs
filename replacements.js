@@ -156,11 +156,22 @@ function makeReplacements(text) {
       }
       // already-written text can't change, but allow matches which only reach back over whitespace, keeping it
       let overlap = full.slice(offset, start);
-      if (!/^\s*$/.test(overlap)) {
-        return match;
-      }
       let out = replacement(match, ...args);
-      return out.startsWith(overlap) ? out : overlap + out;
+      if (/^\s*$/.test(overlap)) {
+        return out.startsWith(overlap) ? out : overlap + out;
+      }
+      // a stutter split across segments ("I think that, " + "that really"):
+      // if the new part is just more copies of what the rule keeps, drop them
+      let newPart = match.slice(overlap.length);
+      // (not if it continues into a contraction, since "I, " + "I'm" would leave "'m")
+      let after = full[offset + match.length] ?? '';
+      if (/\w/.test(out) && /\w/.test(newPart) && !/[\w'’]/.test(after) && overlap.toLowerCase().startsWith(out.toLowerCase())) {
+        let copy = new RegExp(`(?<![\\w'])${RegExp.escape(out)}(?![\\w'])`, 'gi');
+        if (/^[\s,—]*$/.test(newPart.replace(copy, ''))) {
+          return overlap;
+        }
+      }
+      return match;
     };
     // repeat until stable, since a replacement can create a new match (e.g. "The—the blue—the blue")
     let prev;
@@ -170,6 +181,14 @@ function makeReplacements(text) {
     } while (full !== prev);
   }
   text = full.slice(start);
+  // dropping a cross-segment stutter can leave a leading space or separator ("and, " + ", yeah")
+  if (/[,—] *$/.test(context)) {
+    text = text.replace(/^ *[,—] */, '');
+  }
+  if (/\s$/.test(context) && text[0] === ' ') {
+    text = text.slice(1);
+  }
+  full = context + text;
   context = full.slice(-CONTEXT_LENGTH);
 
   endsWithSpace = text.endsWith(' ');

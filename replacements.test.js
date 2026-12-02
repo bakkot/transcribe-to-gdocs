@@ -218,11 +218,33 @@ test('already-written text is never changed', () => {
   // filler can reach back over whitespace, but that whitespace stays
   assert.deepEqual(fixSegments(['and ', 'um, so']), ['and ', 'so']);
   assert.deepEqual(fixSegments(['said ', 'um. Next']), ['said ', '. Next']);
-  assert.deepEqual(fixSegments(['I, ', 'I think']), ['I, ', 'I think']);
+  assert.deepEqual(fixSegments(['I, ', 'I think']), ['I, ', 'think']);
 });
 
-// Known problems. These show up as TODO in the output rather than failing.
+test('stutter split across segments', () => {
+  assert.deepEqual(fixSegments(['and, ', 'and so']), ['and, ', 'so']);
+  assert.deepEqual(fixSegments(['I, I, ', 'I, I think']), ['I, ', 'think']);
+  assert.deepEqual(fixSegments(['I— ', 'I think']), ['I— ', 'think']);
+  assert.deepEqual(fixSegments(['it\'s a—', 'it\'s a fairly large']), ['it\'s a—', ' fairly large']);
+  assert.deepEqual(fixSegments(['The problem is, ', 'is that']), ['The problem is, ', 'that']);
+  assert.deepEqual(fixSegments(['and so it, ', 'it worked']), ['and so it, ', 'worked']);
+  assert.deepEqual(fixSegments(['and, ', 'um, and so']), ['and, ', 'so']);
+  assert.deepEqual(fixSegments(['And, ', 'and, yeah']), ['And, ', 'yeah']);
+});
 
-test('stutter split across segments', { todo: true }, () => {
-  assert.deepEqual(fixSegments(['I think that, ', 'that really']), ['I think ', 'that really']);
+test('split segments which are not stutters are left alone', () => {
+  for (let segments of [
+    ['when we do that, ', 'that list gets stale'],
+    ['if you need it, ', 'it is there'],
+    ['But where it already is, ', 'is not negligible'],
+    ['The question is, ', 'is there a strong enough sense'],
+    ['I like it, ', 'it\'s great'],
+    ['I— ', 'in fact'],
+    ['the abort ', 'controller'],
+    ['and, ', 'andromeda'],
+    ['But I, ', 'I\'m kind of'],
+    ['interrupted—\n\n', '—I guess'],
+  ]) {
+    assert.deepEqual(fixSegments(segments), segments);
+  }
 });
