@@ -1,0 +1,19 @@
+services:
+  webtop:
+    build: .
+    image: transcribe-webtop
+    container_name: webtop
+    shm_size: 1gb
+    environment:
+      # Run the desktop as root inside the container. Needed for rootless podman and for a VPS where you're root; see docs/podman.md.
+      # With docker on Linux as a non-root user, set PUID/PGID to your uid/gid instead.
+      PUID: ${PUID:-0}
+      PGID: ${PGID:-0}
+      # HTTP basic auth (username abc) if set. tunnel.sh puts one in .env; once it's there it's used even without the tunnel,
+      # so that restarting without the tunnel while the tunnel is still running doesn't leave the desktop public and unprotected.
+      PASSWORD: ${PASSWORD:-}
+    ports:
+      - 127.0.0.1:3001:3001
+    volumes:
+      - ./webtop-files:/config
+      - .:/transcribe

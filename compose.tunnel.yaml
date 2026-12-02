@@ -1,0 +1,10 @@
+# Public URL via a Cloudflare quick tunnel, password-protected. Use tunnel.sh rather than using this directly.
+services:
+  webtop:
+    environment:
+      PASSWORD: ${PASSWORD:?PASSWORD must be set to use the tunnel}
+  tunnel:
+    image: cloudflare/cloudflared
+    command: tunnel --no-autoupdate --url http://webtop:3000
+    depends_on:
+      - webtop
