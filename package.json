@@ -1,7 +1,7 @@
 {
   "type": "module",
   "scripts": {
-    "test": "node --test replacements.test.js"
+    "test": "node --test test/replacements.test.js"
   },
   "dependencies": {
     "@google-cloud/local-auth": "^3.0.1",

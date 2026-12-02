@@ -5,7 +5,7 @@ import { SonioxNodeClient, type SttSessionConfig, type RealtimeResult } from '@s
 // @ts-expect-error
 import recorder from 'node-record-lpcm16';
 
-const KEY = fs.readFileSync(path.join(import.meta.dirname, './SONIOX_KEY.txt'), 'utf8').trim();
+const KEY = fs.readFileSync(path.join(import.meta.dirname, '../SONIOX_KEY.txt'), 'utf8').trim();
 
 const client = new SonioxNodeClient({ api_key: KEY });
 

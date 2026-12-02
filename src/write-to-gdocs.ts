@@ -7,7 +7,7 @@ import { google } from 'googleapis';
 
 // this holds the docs API OAuth secret
 // needs to be a full path for google's dumb authenticate code to work
-const GDOCS_APPLICATION_SECRET_PATH = path.join(import.meta.dirname, 'gdocs-client-oauth-secret.json');
+const GDOCS_APPLICATION_SECRET_PATH = path.join(import.meta.dirname, '../gdocs-client-oauth-secret.json');
 
 const appCreds = JSON.parse(fs.readFileSync(GDOCS_APPLICATION_SECRET_PATH, 'utf8')) as {
   installed: {
@@ -18,7 +18,7 @@ const appCreds = JSON.parse(fs.readFileSync(GDOCS_APPLICATION_SECRET_PATH, 'utf8
 };
 
 // oauth token will be cached here
-const TOKEN_PATH = path.join(import.meta.dirname, 'GENERATED_TOKEN.json');
+const TOKEN_PATH = path.join(import.meta.dirname, '../GENERATED_TOKEN.json');
 const SCOPES = ['https://www.googleapis.com/auth/documents'];
 
 

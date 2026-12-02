@@ -7,6 +7,6 @@ if [ "$#" -lt 1 ]; then
 fi
 
 while true; do
-  node run.ts "$@"
+  node src/run.ts "$@"
   sleep 1
 done

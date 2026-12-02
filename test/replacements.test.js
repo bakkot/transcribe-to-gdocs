@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const src = fs.readFileSync(new URL('./replacements.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../replacements.js', import.meta.url), 'utf8');
 
 // replacements.js keeps state between segments, so each test gets a fresh copy
 function fresh() {

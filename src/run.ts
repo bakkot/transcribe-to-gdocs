@@ -7,7 +7,7 @@ import { fixup } from './fixup.ts';
 
 const { positionals: argv, values } = parseArgs({ allowPositionals: true, options: { tab: { type: 'string' } } });
 if (argv.length !== 1) {
-  console.error('usage: node run.ts docid [--tab "tab name"]');
+  console.error('usage: node src/run.ts docid [--tab "tab name"]');
   process.exit(1);
 }
 const [docId] = argv;

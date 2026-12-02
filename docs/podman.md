@@ -40,7 +40,7 @@ Then open `https://127.0.0.1:3001` and click through the self-signed certificate
 
 At least on MacOS it's possible for something to be listening on `*:3001` and still have the command succeed, because it's binding `127.0.0.1:3001` exactly, so you may need to ensure you open exactly the above URL. I couldn't figure out a good way to prevent this (lack of) conflict. To use a different port, change the first `3001` in the `-p` option, e.g. `-p 127.0.0.1:3002:3001`.
 
-Continue from the [Inside webtop](README.md#inside-webtop) section of the README.
+Continue from the [Inside webtop](../README.md#inside-webtop) section of the README.
 
 ### Vs docker
 
