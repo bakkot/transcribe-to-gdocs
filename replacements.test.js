@@ -238,6 +238,8 @@ test('split segments which are not stutters are left alone', () => {
     ['if you need it, ', 'it is there'],
     ['But where it already is, ', 'is not negligible'],
     ['The question is, ', 'is there a strong enough sense'],
+    ['The question is, ', 'is ', 'there a strong enough sense'],
+    ['The question is, is ', 'there a strong enough sense'],
     ['I like it, ', 'it\'s great'],
     ['I— ', 'in fact'],
     ['the abort ', 'controller'],

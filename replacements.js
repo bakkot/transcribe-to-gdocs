@@ -14,7 +14,8 @@ const REPLACEMENTS = [
     /(?<!\b(?!(?:and|but|so|or|because|if|when|then|well|yeah|okay|now|also|oh|yes|no)\b)[\w']+ (?:it|he|she|this|that) (?:(?:already|really|still|just|actually|currently|always|also|not|[\w']+ly) )?)/.source +
     /(?<!\bis, )\b(is)(?:, is\b)+/.source +
     // the second one starts a question: "the question is, is there"
-    /(?! (?:there|it|everyone|everybody|anyone|anybody|someone|somebody)(?![\w'’]))/.source,
+    // (the next word has to be visible, since a segment can end right after "is, is")
+    /(?= \S)(?! (?:there|it|everyone|everybody|anyone|anybody|someone|somebody)(?![\w'’]))/.source,
     'gi'), '$1'],
   [/([ \t]*)(?:\b(?:uh|um)\b,?[ \t]*)+(\S)?/gi, (match, spaceBefore, nextChar, offset, str) => {
     if (nextChar == null) {
