@@ -229,7 +229,6 @@ test('stutter split across segments', () => {
   assert.deepEqual(fixSegments(['The problem is, ', 'is that']), ['The problem is, ', 'that']);
   assert.deepEqual(fixSegments(['and so it, ', 'it worked']), ['and so it, ', 'worked']);
   assert.deepEqual(fixSegments(['and, ', 'um, and so']), ['and, ', 'so']);
-  assert.deepEqual(fixSegments(['And, ', 'and, yeah']), ['And, ', 'yeah']);
 });
 
 test('split segments which are not stutters are left alone', () => {
@@ -246,6 +245,12 @@ test('split segments which are not stutters are left alone', () => {
     ['and, ', 'andromeda'],
     ['But I, ', 'I\'m kind of'],
     ['interrupted—\n\n', '—I guess'],
+    // dropping the repeat would leave punctuation after the already-written separator
+    ['And, ', 'and, yeah'],
+    ['at least with, ', 'with. Was one'],
+    ['I— ', 'I.'],
+    // can't tell what follows yet
+    ['and, ', 'and'],
   ]) {
     assert.deepEqual(fixSegments(segments), segments);
   }

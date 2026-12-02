@@ -164,9 +164,10 @@ function makeReplacements(text) {
       // a stutter split across segments ("I think that, " + "that really"):
       // if the new part is just more copies of what the rule keeps, drop them
       let newPart = match.slice(overlap.length);
-      // (not if it continues into a contraction, since "I, " + "I'm" would leave "'m")
-      let after = full[offset + match.length] ?? '';
-      if (/\w/.test(out) && /\w/.test(newPart) && !/[\w'’]/.test(after) && overlap.toLowerCase().startsWith(out.toLowerCase())) {
+      // only if a word follows: "with, " + "with. Next" would leave "with, . Next", which is worse than leaving it,
+      // and "I, " + "I'm" would leave "'m"
+      let followedByWord = /^ +\w/.test(full.slice(offset + match.length));
+      if (/\w/.test(out) && /\w/.test(newPart) && followedByWord && overlap.toLowerCase().startsWith(out.toLowerCase())) {
         let copy = new RegExp(`(?<![\\w'])${RegExp.escape(out)}(?![\\w'])`, 'gi');
         if (/^[\s,—]*$/.test(newPart.replace(copy, ''))) {
           return overlap;
@@ -182,10 +183,7 @@ function makeReplacements(text) {
     } while (full !== prev);
   }
   text = full.slice(start);
-  // dropping a cross-segment stutter can leave a leading space or separator ("and, " + ", yeah")
-  if (/[,—] *$/.test(context)) {
-    text = text.replace(/^ *[,—] */, '');
-  }
+  // dropping a cross-segment stutter leaves a leading space
   if (/\s$/.test(context) && text[0] === ' ') {
     text = text.slice(1);
   }
