@@ -44,7 +44,7 @@ docker build -t transcribe-webtop .
 cat <<MSG
 
 Done. From your own machine, copy your secrets over:
-  scp SONIOX_KEY.txt gdocs-client-oauth-secret.json GENERATED_TOKEN.json root@<this-machine>:$dir/
+  scp SONIOX_KEY.txt SONIOX_BALANCE_KEY.txt gdocs-client-oauth-secret.json GENERATED_TOKEN.json root@<this-machine>:$dir/
 Then on this machine, start it with
   $dir/run-docker.sh
 or, for a public password-protected URL,

@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import fs from 'node:fs';
+import path from 'node:path';
 
 import { initGdocsClient } from './write-to-gdocs.ts';
 import { transcribeMicrophone } from './transcribe.ts';
@@ -12,6 +13,7 @@ if (argv.length !== 1) {
 }
 const [docId] = argv;
 
+await checkBalance();
 
 const write = await initGdocsClient(docId, values.tab);
 
@@ -51,3 +53,33 @@ transcribeMicrophone(async (text: string) => {
     }
   }
 });
+
+async function checkBalance() {
+  let keyFile = path.join(import.meta.dirname, '../SONIOX_BALANCE_KEY.txt');
+  if (!fs.existsSync(keyFile)) {
+    console.error(`\x1b[33mWarning: SONIOX_BALANCE_KEY.txt not found, so we can't check your Soniox balance. Create an organization API key with the "Balance and spend" permission (see https://docs.soniox.com/console/organization-api#overview) and save it in SONIOX_BALANCE_KEY.txt.\x1b[0m`);
+    return;
+  }
+  let key = fs.readFileSync(keyFile, 'utf8').trim();
+  let res = await fetch('https://api.soniox.com/v1/organization/balance', {
+    headers: { Authorization: `Bearer ${key}` },
+  });
+  if (!res.ok) {
+    loudWarning(`Could not check Soniox balance: HTTP ${res.status} ${await res.text()}`);
+    return;
+  }
+  let body: any = await res.json();
+  if (body.invoice_billing_enabled) return;
+  let balance = Number(body.available_balance_usd);
+  if (typeof body.available_balance_usd !== 'string' || Number.isNaN(balance)) {
+    throw new Error(`unexpected balance response: ${JSON.stringify(body)}`);
+  }
+  if (balance < 10) {
+    loudWarning(`Soniox balance is only $${balance.toFixed(2)}! Top up at https://console.soniox.com/ before you run out.`);
+  }
+}
+
+function loudWarning(msg: string) {
+  let bar = '!'.repeat(msg.length + 8);
+  console.error(`\x1b[1;37;41m\n${bar}\n!!! ${msg} !!!\n${bar}\x1b[0m\n`);
+}
