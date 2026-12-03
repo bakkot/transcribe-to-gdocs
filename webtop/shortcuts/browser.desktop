@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Browser
+Comment=Chromium web browser
+Exec=/usr/local/bin/wrapped-chromium %U
+Icon=chromium
+Terminal=false

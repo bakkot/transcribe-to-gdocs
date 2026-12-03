@@ -6,3 +6,6 @@ RUN apt-get update && apt-get install -y nodejs sox libsox-fmt-pulse tmux \
 # (Installed elsewhere and symlinked so that package.json's "type": "module" doesn't apply to all of /.)
 COPY package.json package-lock.json /opt/transcribe-deps/
 RUN cd /opt/transcribe-deps && npm ci && ln -s /opt/transcribe-deps/node_modules /node_modules
+# Desktop shortcuts; see webtop/install-shortcuts.sh
+COPY webtop/ /opt/transcribe-webtop/
+RUN ln -s /opt/transcribe-webtop/install-shortcuts.desktop /etc/xdg/autostart/transcribe-install-shortcuts.desktop

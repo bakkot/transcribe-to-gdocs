@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Terminal in /transcribe
+Exec=xfce4-terminal --working-directory=/transcribe
+Icon=utilities-terminal
+Terminal=false

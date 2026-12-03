@@ -4,4 +4,4 @@ GENERATED_TOKEN.json
 gdocs-client-oauth-secret.json
 backup*.txt
 webtop-files/
-.env
+TUNNEL_PASSWORD.txt

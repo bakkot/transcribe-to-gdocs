@@ -16,25 +16,27 @@ podman machine start
 
 Upgrading podman can delete the existing VM; if `podman machine start` says it doesn't exist, run the `init` command again.
 
-`podman compose` also needs a compose provider; install `podman-compose` (e.g. `brew install podman-compose` or `pip install podman-compose`). On Mac/Windows this directory needs to be somewhere [the VM can read](https://man.archlinux.org/man/containers.conf.5.en#MACHINE_TABLE:~:text=Host%20directories%20to%20be%20mounted%20as%20volumes%20into%20the%20VM%20by%20default.), e.g. anywhere under your home directory.
+On Mac/Windows this directory needs to be somewhere [the VM can read](https://man.archlinux.org/man/containers.conf.5.en#MACHINE_TABLE:~:text=Host%20directories%20to%20be%20mounted%20as%20volumes%20into%20the%20VM%20by%20default.), e.g. anywhere under your home directory.
 
 From this directory, build and start the container:
 
 ```sh
-podman compose up -d --build
+./run-docker.sh
 ```
+
+This uses podman if docker isn't installed. (If you have both, run `CONTAINER_ENGINE=podman ./run-docker.sh`.)
 
 The first time, this will download a ~4 GB base image. Later runs reuse it, and only rebuild the small layer on top if the `Dockerfile` or npm dependencies changed.
 
 Then open `https://127.0.0.1:3001` and click through the self-signed certificate warning.
 
-At least on MacOS it's possible for something to be listening on `*:3001` and still have the command succeed, because it's binding `127.0.0.1:3001` exactly, so you may need to ensure you open exactly the above URL. I couldn't figure out a good way to prevent this (lack of) conflict. To use a different port, change the first `3001` in `compose.yaml`, e.g. `127.0.0.1:3002:3001`.
+At least on MacOS it's possible for something to be listening on `*:3001` and still have the command succeed, because it's binding `127.0.0.1:3001` exactly, so you may need to ensure you open exactly the above URL. I couldn't figure out a good way to prevent this (lack of) conflict. To use a different port, change the first `3001` in `run-docker.sh`, e.g. `127.0.0.1:3002:3001`.
 
 Continue from the [Docker/podman](../README.md#dockerpodman) section of the README.
 
 ### PUID
 
-`compose.yaml` sets `PUID=0 PGID=0`, which runs the desktop as root inside the container. With rootless podman, root in the container is your own user outside it, so files the desktop creates in this directory and `webtop-files` are owned by you. Without it they're owned by an arbitrary high-numbered user ID and you can't write to them from outside (and the desktop can't write to this directory).
+With podman, `run-docker.sh` sets `PUID=0 PGID=0`, which runs the desktop as root inside the container. With rootless podman, root in the container is your own user outside it, so files the desktop creates in this directory and `webtop-files` are owned by you. Without it they're owned by an arbitrary high-numbered user ID and you can't write to them from outside (and the desktop can't write to this directory).
 
 ## Getting files in and out
 
@@ -61,25 +63,15 @@ podman exec -it -w /transcribe -u abc webtop bash
 To stop the desktop:
 
 ```sh
-podman compose stop
+./run-docker.sh --stop
 ```
 
-On MacOS/Windows you can also stop podman's VM (which also stops the desktop):
+This deletes the container, but keeps the images (the ~4 GB base plus the small layer from the `Dockerfile`, and `cloudflared` if you used the tunnel). If you want those gone too:
 
 ```sh
-podman machine stop
+podman rmi -i transcribe-webtop lscr.io/linuxserver/webtop:debian-xfce docker.io/cloudflare/cloudflared
 ```
 
-To delete the container entirely:
+On MacOS/Windows, podman's VM keeps running (and using memory) after that; stop it with `podman machine stop`.
 
-```sh
-podman compose down
-```
-
-This keeps the images (the ~4 GB base plus the small layer from the `Dockerfile`). If you want those gone too:
-
-```sh
-podman rmi transcribe-webtop lscr.io/linuxserver/webtop:debian-xfce
-```
-
-The `webtop-files` directory is kept; delete it yourself if you're done with it. Anything you `apt-get install`ed by hand lives in the container and is lost by `down`; add it to the `Dockerfile` if you want it to stick.
+The `webtop-files` directory is kept; delete it yourself if you're done with it. Anything you `apt-get install`ed by hand lives in the container and is lost when it's stopped; add it to the `Dockerfile` if you want it to stick.

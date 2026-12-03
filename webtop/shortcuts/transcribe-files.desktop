@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Comment=File manager in /transcribe
+Exec=thunar /transcribe
+Icon=system-file-manager
+Terminal=false

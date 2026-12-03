@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Install transcribe shortcuts
+Exec=/opt/transcribe-webtop/install-shortcuts.sh
+NoDisplay=true

@@ -26,52 +26,36 @@ I don't have a good solution for also transcribing your actual microphone so you
 
 (This section can also be done on a rented VPS; see [below](#with-a-cloud-provider).)
 
-The [linuxserver webtop](https://docs.linuxserver.io/images/docker-webtop/) Docker image runs an XFCE desktop that you access from your own browser, including audio, and already has Chromium and audio routing set up the way we need it. The `Dockerfile` here adds this project's dependencies on top of it, and `compose.yaml` has the settings for running it. I'm going to assume you're familiar with Docker; if you need more hand-holding, see [docs/podman.md](docs/podman.md).
+The [linuxserver webtop](https://docs.linuxserver.io/images/docker-webtop/) Docker image runs an XFCE desktop that you access from your own browser, including audio, and already has Chromium and audio routing set up the way we need it. I'm going to assume you're familiar with Docker and have it or podman installed; if you need more hand-holding, see [docs/podman.md](docs/podman.md). If you're doing this on a VPS, `./setup-vps.sh` will set it and also this directory up for you.
 
-From this directory, build and start the container:
-```sh
-docker compose up -d --build
-```
-(or `podman compose`, which requires `podman-compose` or `docker-compose` to be installed.)
+Steps:
 
-<details>
-<summary>Without compose</summary>
+1. From this directory, build and start the container:
+   ```sh
+   ./run-docker.sh --with-tunnel
+   ```
+1. Open the URL it prints, and log in with the username and password it prints.
+1. In the remote desktop, open the terminal from the shortcut on the desktop, or `docker exec -it -u abc -w /transcribe webtop bash` on the machine running the container instead if you don't want to use the webtop UI for the terminal.
+1. To check that audio routing works, play something (e.g. a YouTube video or [something off archive.org](https://archive.org/details/gov.fdr.309)) in Chromium on the remote desktop and run `rec -S -n` in that terminal. This shows a level meter which should move while the audio plays and go empty when you pause it.
+1. Continue from [Running](#running).
+1. When you're done, `./run-docker.sh --stop`.
 
-These are equivalent to what `compose.yaml` does; `podman` works in place of `docker`. See above regarding `PUID`/`PGID`.
+The `--with-tunnel` option will cause it to set up a [Cloudflare quick tunnel](https://try.cloudflare.com), which gives it a random public `https://....trycloudflare.com` URL, and protects it with a random password. You can omit that option if you don't want that, in which case it's at `https://127.0.0.1:3001` with no password, and you'll need to click through a self-signed certificate warning; it has to be HTTPS for the audio to work. Note that the URL changes (but not the password) whenever the tunnel container restarts.
 
-```sh
-mkdir -p webtop-files
-docker build -t transcribe-webtop .
-docker run -d --name webtop --shm-size=1gb \
-  -e PUID=0 -e PGID=0 \
-  -p 127.0.0.1:3001:3001 \
-  -v "$PWD/webtop-files":/config \
-  -v "$PWD":/transcribe \
-  transcribe-webtop
-```
+The desktop has shortcuts for a terminal and a file manager in `/transcribe`, and for Chromium for you to join the meeting.
 
-If you've run that before, `docker start webtop` starts the existing container. If a `git pull` changed the `Dockerfile` or npm dependencies, rebuild and recreate it with `docker rm -f webtop`, then the `build` and `run` commands above.
+This directory is mounted at `/transcribe` inside the container, so your secrets from the Google and Soniox sections below are available there (once you do those steps), and edits to e.g. `replacements.js` take effect immediately. After a `git pull`, stop it with `./run-docker.sh --stop` and run `./run-docker.sh` again; it only rebuilds if the `Dockerfile` or npm dependencies changed. `webtop-files` is mounted as the desktop's home directory.
 
-</details>
-
-This directory is mounted at `/transcribe` inside the container, so your secrets from the Google and Soniox sections below are available there, and edits to e.g. `replacements.js` take effect immediately. After a `git pull`, run `docker compose up -d --build` again; it only rebuilds if the `Dockerfile` or npm dependencies changed. `webtop-files` is mounted as the desktop's home directory.
-
-`compose.yaml` runs the desktop as root inside the container (`PUID=0 PGID=0`) so that it can write to this directory. That's what you want for rootless podman and for a VPS where you're logged in as root. With docker on Linux as a non-root user, it'll leave root-owned files in this directory; run `PUID=$(id -u) PGID=$(id -g) docker compose up -d --build` instead.
-
-Then open `https://127.0.0.1:3001`. You'll need to click through a self-signed certificate warning; it has to be HTTPS for the audio to work. Open a terminal on the remote desktop (or `docker exec -it -u abc -w /transcribe webtop bash`), `cd /transcribe`, and continue from [Running](#running).
-
-`GENERATED_TOKEN.json` is the token used for Google Docs auth and can be generated by running `node src/run.ts placeholder` on your local computer and then following the flow to sign in on your browser. If it's missing or expired, the Google sign-in flow will open in Chromium on the remote desktop, which works fine but requires you to sign in within the container.
-
-To check that audio routing works, play something (e.g. a YouTube video or [something off archive.org](https://archive.org/details/gov.fdr.309)) in Chromium on the remote desktop and run `rec -S -n` in its terminal. This shows a level meter which should move while the video plays and go empty when you pause it.
+The desktop runs as your user, so that it can write to this directory and files it creates there are owned by you. (With podman it runs as root inside the container, which rootless podman maps to your user.) Set `PUID` and `PGID` to override.
 
 #### With a cloud provider
 
 You can use a cloud provider such as DigitalOcean. I tested on DigitalOcean using a droplet with the 4 shared vCPUs + 8 GB RAM config, at $0.071/hour at time of writing.
 
-`setup-vps.sh` sets up a fresh Debian/Ubuntu machine: it installs docker, clones this repo to `/root/live-transcribe-soniox`, and builds the image. Run it as root:
+`setup-vps.sh` sets up a fresh Debian/Ubuntu machine: it installs docker, clones this repo to `/root/live-transcribe-soniox`, and builds the image. Run it as root on the remote machine:
 
 ```sh
-ssh root@the-remote-machine 'curl -fsSL https://raw.githubusercontent.com/bakkot/transcribe-to-gdocs/soniox/setup-vps.sh | sh'
+curl -fsSL https://raw.githubusercontent.com/bakkot/transcribe-to-gdocs/soniox/setup-vps.sh | sh
 ```
 
 Running it again later pulls the latest code and rebuilds if needed. It doesn't start or restart the container; do that yourself as below. After the first run, copy your secrets over:
@@ -80,21 +64,15 @@ Running it again later pulls the latest code and rebuilds if needed. It doesn't 
 scp SONIOX_KEY.txt gdocs-client-oauth-secret.json GENERATED_TOKEN.json root@the-remote-machine:live-transcribe-soniox/
 ```
 
-Then either start it with `docker compose up -d` in `/root/live-transcribe-soniox` and use SSH to forward the port:
+`GENERATED_TOKEN.json` is the token used for Google Docs auth and can be generated by running `node src/run.ts placeholder` on your local computer and then following the flow to sign in on your browser. If it's missing or expired, the Google sign-in flow will open in Chromium on the remote desktop, which works fine but requires you to sign in within the container.
+
+Then either start it with `/root/live-transcribe-soniox/run-docker.sh --with-tunnel`, or omit the `--with-tunnel` option and use SSH to forward the port:
 
 ```sh
 ssh -L 3001:localhost:3001 root@the-remote-machine -N
 ```
 
-or use a public URL as below. Don't change `compose.yaml` to expose the webtop publicly.
-
-#### Public URL
-
-`./tunnel.sh` starts the container with a [Cloudflare quick tunnel](https://try.cloudflare.com), which gives it a random public `https://....trycloudflare.com` URL, so that multiple people can use it without SSH. No Cloudflare account needed. It generates a password into `.env` the first time and prints the URL, username, and password. Anyone with those can control the desktop and read everything in this directory, including your Google token, which can edit all of your Google Docs.
-
-The URL changes whenever the tunnel container restarts. Cloudflare doesn't guarantee uptime for quick tunnels.
-
-Once `.env` has a password, the desktop requires it even without the tunnel. To go back to no tunnel, `docker compose up -d --remove-orphans`; to stop everything, `docker compose down --remove-orphans`.
+Without `--with-tunnel` the desktop has no password, so don't change `run-docker.sh` to expose its port publicly.
 
 ### Google
 
@@ -139,9 +117,9 @@ The tab name is optional; if omitted it will write to the first tab.
 
 The first time you run it, or if you haven't used it in a while, it should pop up a browser window to ask you to grant access. It will have a big "Google hasn’t verified this app" warning you can click through by clicking "advanced" then "go to (your app)". The subsequent permissions screen should ask for permissions to "See, edit, create, and delete all your Google Docs documents" and no other permissions if you followed the instructions above. Grant it and you should be up and running.
 
-Text will be printed to the console as it runs, and should be appearing in the specified tab of the specified document. If the transcription makes a particular error repeatedly, you can add replacement rules in `replacements.js`. This file is automatically reloaded every few seconds.
+Text will be printed to the console as it runs, and should be appearing in the specified tab of the specified document. If the transcription makes a particular error repeatedly, you can add replacement rules in `replacements.js`. This file is automatically reloaded every couple seconds.
 
-You can turn off video in the meeting (and probably should, especially if you're using docker).
+You will of course also need to join the meeting (or whatever) from the computer where this is running. You can turn off video in the meeting (and probably should, especially if you're using docker).
 
 ## Backup transcripts
 
